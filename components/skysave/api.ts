@@ -1,3 +1,5 @@
+import { handleLocalRequest } from '@/lib/tn-service'
+
 export type ApiZone = {
   id: string
   name: string
@@ -92,18 +94,12 @@ export type PlanPayload = {
 }
 
 export async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
-  let response: Response
-  try {
-    response = await fetch(url, init)
-  } catch {
-    throw new Error('SkySave could not reach its backend. Check that the local service is available and retry.')
+  // Runs locally in the browser (no server needed) so the app can be hosted statically.
+  const result = handleLocalRequest(url, init?.method ?? 'GET', init?.body)
+  if (result.status >= 400) {
+    throw new Error(result.body?.error || `Request failed (${result.status}).`)
   }
-
-  const payload = await response.json().catch(() => ({})) as T & { error?: string }
-  if (!response.ok) {
-    throw new Error(payload.error || `Backend request failed (${response.status}).`)
-  }
-  return payload
+  return result.body as T
 }
 
 export const jsonFetcher = <T>(url: string) => requestJson<T>(url)

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Activity, ArrowDownToLine, ArrowUpRight, BadgeAlert, Building2, Clock3, Crosshair, MapPin, Radio, Route, ShieldCheck, Users, Waves } from 'lucide-react'
 import { agentTrace, incident, metrics, zones } from '@/lib/tamilnadu'
+import { handleLocalRequest } from '@/lib/tn-service'
 
 type PlanResult = { assignments: Array<{ zoneId: string; zone: string; district: string; riskScore: number; priority: string; assignedTeams: number; route: string; etaMinutes: number; rationale: string }> }
 
@@ -23,10 +24,9 @@ export function TamilNaduDashboard() {
     setBusy(true)
     setError('')
     try {
-      const response = await fetch('/api/tn/plan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ teams, eventFrequencyHz: 2.5 }) })
-      const result = await response.json()
-      if (!response.ok) throw new Error(result.error ?? 'Could not create response plan.')
-      setPlan(result)
+      const response = handleLocalRequest('/api/tn/plan', 'POST', JSON.stringify({ teams, eventFrequencyHz: 2.5 }))
+      if (response.status >= 400) throw new Error(response.body.error ?? 'Could not create response plan.')
+      setPlan(response.body)
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not create response plan.')
     } finally {
@@ -85,7 +85,7 @@ export function TamilNaduDashboard() {
             <section className="panel eval-panel" id="evaluation"><div className="panel-heading"><div><span className="eyebrow muted">POSITIONAL ACCURACY</span><h2>Evaluation</h2></div><span className="pass-badge">TARGET MET</span></div><div className="accuracy-value">{metrics.positionalMeanErrorM}<span>m</span></div><p className="panel-description">Mean location error · demo control points</p><div className="accuracy-track"><span style={{ width: `${Math.min(100, metrics.positionalMeanErrorM / metrics.targetErrorM * 100)}%` }} /></div><div className="accuracy-scale"><span>0 m</span><span>Target ≤ {metrics.targetErrorM} m</span><span>20 m</span></div><div className="metric-foot"><span>Detection precision <b>{Math.round(metrics.detectionPrecision * 100)}%</b></span><span>Damage F1 <b>{Math.round(metrics.damageF1 * 100)}%</b></span></div></section>
           </div>
 
-          <footer className="page-footer"><span>காவல் <b>·</b> Tamil Nadu Disaster Assessment System</span><div><a href="/api/tn/overview">API overview</a><a href="/api/tn/export.geojson"><ArrowDownToLine size={13} /> GeoJSON</a><a href="/api/tn/export.csv"><ArrowDownToLine size={13} /> CSV</a></div><span>All scenario figures are synthetic</span></footer>
+          <footer className="page-footer"><span>காவல் <b>·</b> Tamil Nadu Disaster Assessment System</span><div></div><span>All scenario figures are synthetic</span></footer>
         </div>
       </section>
     </main>

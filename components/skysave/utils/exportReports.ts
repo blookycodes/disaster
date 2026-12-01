@@ -1,4 +1,5 @@
 import { BuildingRecord, ShelterRecord } from '../data/disasterData';
+import { buildCsv, buildGeoJson } from '@/lib/tn-service';
 
 function triggerDownload(filename: string, content: string, mimeType: string) {
   const blob = new Blob([content], { type: mimeType });
@@ -12,24 +13,16 @@ function triggerDownload(filename: string, content: string, mimeType: string) {
   URL.revokeObjectURL(url);
 }
 
-function triggerEndpointDownload(path: string) {
-  const link = document.createElement('a');
-  link.href = path;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-}
-
 export function downloadGeoJsonReport(
   _buildings?: BuildingRecord[],
   _shelters?: ShelterRecord[],
   _incidentName?: string
 ) {
-  triggerEndpointDownload('/api/tn/export.geojson');
+  triggerDownload('tamil-nadu-assessment.geojson', buildGeoJson(), 'application/geo+json');
 }
 
 export function downloadCsvSummary(_buildings?: BuildingRecord[]) {
-  triggerEndpointDownload('/api/tn/export.csv');
+  triggerDownload('tamil-nadu-assessment.csv', buildCsv(), 'text/csv;charset=utf-8');
 }
 
 export function downloadMapSnapshotJson(payload: Record<string, unknown>) {
